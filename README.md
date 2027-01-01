@@ -18,6 +18,7 @@ devices over Tailscale. No build step and no dependencies: plain HTML/CSS/JS and
 - A thought stays in the **Dump** until it has a type and what that type needs: Scheduled, Revisit and
   Delegated need a date, Next needs a tag.
 - **Today** = dated today, due today, or unfinished from an earlier day. The day starts at 06:00 KST.
+  A Scheduled task with a clock time and no deadline does not carry over: that hour is gone.
 - `date` is when to do it; `due` is the deadline.
 
 ## Server

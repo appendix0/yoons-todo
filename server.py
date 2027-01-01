@@ -114,10 +114,17 @@ def in_dump(it):
                                or (t in ("scheduled", "revisit", "delegated") and not it["date"]))
 
 
+def is_past(it, day):
+    """A time block whose day is over (gym at 16:00 yesterday): it is gone, not left over. One with a deadline stays."""
+    return it["type"] == "scheduled" and bool(it["time"]) and not it["due"] and "" < it["date"] < day
+
+
 def on_today(it, day):
     """Dated today, due today, or left over from an earlier day."""
     if it["done"]:
         return it.get("done_day") == day
+    if is_past(it, day):
+        return False
     return not in_dump(it) and bool((it["date"] and it["date"] <= day) or (it["due"] and it["due"] <= day))
 
 
@@ -153,7 +160,7 @@ def state(con):
     day = today()
     items = [i for i in rows(con, "item") if not i["done"] or i.get("done_day") == day]
     for i in items:
-        i["dump"], i["today"] = in_dump(i), on_today(i, day)
+        i["dump"], i["today"], i["past"] = in_dump(i), on_today(i, day), is_past(i, day)
     return {"day": day, "rev": rev(con), "items": sorted(items, key=lambda i: i["rank"]),
             "plans": rows(con, "plan"), "months": {m["id"]: m for m in rows(con, "month")}}
 

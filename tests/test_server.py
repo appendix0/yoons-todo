@@ -72,6 +72,10 @@ class Api(unittest.TestCase):
         self.put("b", text="due", type="next", tags=["P2"], due=s.today())
         self.put("c", text="later", type="scheduled", date="2099-01-01")
         self.assertEqual([self.item(x)["today"] for x in "abc"], [True, True, False])
+        self.put("g", text="gym", type="scheduled", date="2020-01-01", time="16:00")
+        self.assertEqual((self.item("g")["today"], self.item("g")["past"]), (False, True))
+        self.put("g", due="2020-01-02")
+        self.assertEqual((self.item("g")["today"], self.item("g")["past"]), (True, False))
         self.put("a", done=True)
         self.assertTrue(self.item("a")["today"])      # done today stays visible today
 

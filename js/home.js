@@ -27,7 +27,7 @@
   }
 
   function drawPlan() {
-    const open = P.state.items.filter((i) => !i.done && !i.dump);
+    const open = P.state.items.filter((i) => !i.done && !i.dump && !i.past);
     $('tabs').replaceChildren(...LISTS.map(([k, name]) => {
       const n = k === 'week' ? 0 : open.filter((i) => i.type === k).length;
       const b = btn(`tab${tab === k ? ' tab--on' : ''}`, n ? `${name} ${n}` : name, () => { tab = k; drawPlan(); });
