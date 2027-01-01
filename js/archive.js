@@ -1,60 +1,49 @@
-/* Yoon's TO-DO — Archive: past days' plans, saved by store.js at the 06:00 reset. Read-only. */
-(() => {
+/* Yoon's To-Do — Archive: what was done on each day, past day plans, and the log of recent changes. */
+(async () => {
   'use strict';
-  const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
-                  'August', 'September', 'October', 'November', 'December'];
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const { el, btn } = P;
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const $ = (id) => document.getElementById(id);
+  const NAMES = { roy: 'You', eva: 'Eva', daedelus: 'Daedelus' };
+  const KINDS = { item: '', plan: 'Month plan: ', month: 'Month goals: ', day: 'Old day: ' };
 
-  function item(job, label) {
-    const row = el('div', 'aitem' + (job.done ? ' aitem--done' : ''));
-    row.append(el('span', 'aitem__mark', job.done ? '✓' : ''), el('span', 'aitem__label', label),
-      el('span', 'aitem__title', job.title || 'Untitled'));
-    return row;
+  async function log() {
+    const { changes } = await P.call('/api/changes?limit=500');
+    const list = changes.filter((c) => c.kind !== 'day').slice(-60).reverse();
+    $('log').replaceChildren(...list.map((c) => {
+      const r = el('div', 'lrow'), t = new Date(c.at).toLocaleString('en-GB', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const f = Object.entries(c.fields).filter(([, v]) => typeof v !== 'object' || Array.isArray(v)).map(([k, v]) => `${k} ${Array.isArray(v) ? v.join(', ') : v === '' ? 'cleared' : v}`).join(' · ');
+      const main = el('div', 'lrow__main');
+      main.append(el('div', '', KINDS[c.kind] + c.text), el('div', 'hint', `${NAMES[c.who] || c.who} ${c.what}${f && c.what === 'changed' ? `: ${f}` : ''} · ${t}`));
+      r.append(main, btn('btn btn--sm', 'Undo', async () => { if (await P.undo(c.n)) { P.toast('Undone'); log(); } }));
+      return r;
+    }));
+    if (!list.length) $('log').append(el('p', 'none', 'No changes yet.'));
   }
 
-  function day(st) {
-    const [y, m, d] = st.planDay.split('-').map(Number);
-    const all = [...(st.scheduled || []), ...(st.prioritized || [])];
-    const done = all.filter((j) => j.done).length;
-    const box = el('details', 'aday card');
-    const sum = el('summary', 'aday__sum');
-    sum.append(el('span', 'aday__date', `${m}/${d}`), el('span', 'aday__wd', WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]),
-      el('span', 'aday__count', all.length ? `${done}/${all.length} done` : 'brain dump only'));
-    const bar = el('span', 'aday__bar'); const fill = el('span', 'aday__fill');
-    fill.style.width = all.length ? `${(done / all.length) * 100}%` : '0%';
-    bar.append(fill); sum.append(bar);
-    box.append(sum);
-    const body = el('div', 'aday__body');
-    if ((st.scheduled || []).length) {
-      body.append(el('div', 'group-label', 'Fixed schedule'));
-      [...st.scheduled].sort((a, b) => (a.start || '').localeCompare(b.start || ''))
-        .forEach((j) => body.append(item(j, j.start ? `${j.start}–${j.end || ''}` : '—')));
-    }
-    if ((st.prioritized || []).length) {
-      body.append(el('div', 'group-label', 'Priorities'));
-      st.prioritized.forEach((j, i) => body.append(item(j, `P${i + 1} · ${j.mins || 30}m`)));
-    }
-    if ((st.brainDump || '').trim()) {
-      body.append(el('div', 'group-label', 'Brain dump'), el('pre', 'aday__dump', st.brainDump.trim()));
-    }
-    box.append(body);
-    return box;
+  async function days() {
+    const d = await P.call('/api/archive'), by = {};
+    d.days.forEach((st) => [...(st.scheduled || []), ...(st.prioritized || [])].forEach((j) => (by[st.planDay] ??= []).push([j.title, j.done])));
+    d.done.sort((a, b) => a.done_at - b.done_at).forEach((i) => (by[i.done_day] ??= []).push([i.text, true]));
+    let cur = '';
+    const out = [];
+    Object.keys(by).sort().reverse().forEach((k) => {
+      if (k.slice(0, 7) !== cur) { cur = k.slice(0, 7); out.push(el('h3', 'amonth', `${MONTHS[+cur.slice(5) - 1]} ${cur.slice(0, 4)}`)); }
+      const box = el('details', 'aday'), n = by[k].filter((x) => x[1]).length, s = el('summary', 'aday__sum');
+      s.append(el('b', '', `${P.wday(k)} ${+k.slice(8)}`), el('span', 'hint', `${n}${n === by[k].length ? '' : ` of ${by[k].length}`} done`));
+      box.append(s, ...by[k].map(([t, ok]) => el('div', `aitem${ok ? '' : ' aitem--open'}`, `${ok ? '✓' : '–'} ${t}`)));
+      out.push(box);
+    });
+    $('archive').replaceChildren(...(out.length ? out : [el('p', 'none', 'Nothing finished yet.')]));
   }
-
-  const days = Object.values(S.loadArchive()).sort((a, b) => b.planDay.localeCompare(a.planDay));
-  const root = document.getElementById('archive');
-  if (!days.length) {
-    root.append(el('div', 'card aempty', 'Nothing archived yet. Today’s plan lands here after the next 06:00 reset.'));
-    return;
-  }
-  let cur = '';
-  days.forEach((st) => {
-    const mk = st.planDay.slice(0, 7);
-    if (mk !== cur) {
-      cur = mk;
-      root.append(el('h2', 'amonth', `${MONTHS[+mk.slice(5) - 1]} ${mk.slice(0, 4)}`));
-    }
-    root.append(day(st));
-  });
+  $('importBtn').onclick = async () => {
+    let d;
+    try { d = JSON.parse($('importText').value); } catch (_) { P.toast('That is not the copied data. Copy it again on the old page.'); return; }
+    const r = await P.write('/api/import', d);
+    if (!r) return;
+    $('importText').value = '';
+    P.toast(`Brought over ${r.items} tasks, ${r.plans} plans, ${r.months} months, ${r.days} days`);
+    days(); log();
+  };
+  P.start(() => { log().catch((e) => P.toast(e.message)); days().catch((e) => P.toast(e.message)); });
 })();

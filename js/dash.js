@@ -10,8 +10,8 @@
   let lastQuoteSlot = -1;
   let scrolledOnce = false;
 
-  function init() {
-    S.ensureDay();
+  async function init() {
+    await P.start(() => { S.fromItems(); renderBody(); });
     quoteIdx = autoQuoteIndex();
     lastQuoteSlot = quoteSlot();
     $('#quoteCard').onclick = () => {
@@ -25,9 +25,6 @@
 
   function tick() {
     renderClock();
-    if (S.planDayKey() !== S.state.planDay) {
-      S.ensureDay(); quoteIdx = autoQuoteIndex(); lastQuoteSlot = quoteSlot(); renderAll(); return;
-    }
     const qs = quoteSlot();
     if (qs !== lastQuoteSlot) { lastQuoteSlot = qs; quoteIdx = autoQuoteIndex(); renderQuote(); }
     const m = S.kstParts().minutes;
@@ -158,7 +155,7 @@
         const job = S.findJob(it.jobId);
         if (it.kind === 'prio') job.atMin = newStart;
         else { job.start = S.minToHHMM(newStart); job.end = S.minToHHMM(newStart + it.dur); }
-        S.save();
+        S.moveJob(job, it.kind);
         renderTimebox(); renderTodo();
       };
       b.addEventListener('pointermove', move);
@@ -212,7 +209,7 @@
     const chk = el('button', 'check');
     chk.setAttribute('aria-pressed', String(!!job.done));
     chk.setAttribute('aria-label', (job.done ? 'Mark not done: ' : 'Mark done: ') + (job.title || 'task'));
-    chk.onclick = (e) => { e.stopPropagation(); job.done = !job.done; S.save(); renderTimebox(); renderTodo(); };
+    chk.onclick = (e) => { e.stopPropagation(); job.done = !job.done; S.setDone(job); renderTimebox(); renderTodo(); };
     return chk;
   }
 

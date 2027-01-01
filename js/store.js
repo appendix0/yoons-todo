@@ -3,7 +3,6 @@
 window.S = (() => {
   'use strict';
 
-  const KEY = 'yoons-todo:v2';
   const TZ_OFFSET_MIN = 9 * 60; // KST = UTC+9, no DST
   const RESET_HOUR = 6;         // day resets at 06:00 KST
 
@@ -166,8 +165,7 @@ window.S = (() => {
     ["무슨 생각을 해, 그냥 하는 거지.", "김연아"],
   ];
 
-  const uid = () =>
-    (crypto.randomUUID ? crypto.randomUUID() : 'id' + Date.now() + Math.random().toString(16).slice(2));
+  const uid = () => crypto.randomUUID();
   const pad = (n) => String(n).padStart(2, '0');
   const round15 = (m) => Math.max(STEP_MIN, Math.round(m / STEP_MIN) * STEP_MIN);
   const snapToGrid = (m) => DAY_START_MIN + Math.round((m - DAY_START_MIN) / STEP_MIN) * STEP_MIN;
@@ -202,33 +200,23 @@ window.S = (() => {
   }
   const minToHHMM = (min) => { const m = ((min % 1440) + 1440) % 1440; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
 
-  // ── State + daily reset ──
-  let state;
-  const blank = (dayKey) => ({ planDay: dayKey, brainDump: '', scheduled: [], prioritized: [] });
-  function loadRaw() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (_) { return null; } }
-  // updatedAt (ms) lets sync.js pick the newer copy; a fresh day is 0 so a plan made
-  // elsewhere for the same day (e.g. by Eva) always wins over a blank reset.
-  function write() { localStorage.setItem(KEY, JSON.stringify(state)); }
-  function save() { state.updatedAt = Date.now(); write(); }
-  // Archive: each day's plan is kept when the 06:00 reset clears it (archive.html shows them).
-  const ARCHIVE_KEY = 'yoons-todo:archive';
-  const hasItems = (st) => st && ((st.prioritized || []).length || (st.scheduled || []).length || (st.brainDump || '').trim());
-  function loadArchive() { try { return JSON.parse(localStorage.getItem(ARCHIVE_KEY)) || {}; } catch (_) { return {}; } }
-  function archiveDay(st) {
-    if (!hasItems(st) || !st.planDay) return;
-    const a = loadArchive();
-    if (a[st.planDay] && (a[st.planDay].updatedAt || 0) > (st.updatedAt || 0)) return;
-    a[st.planDay] = st;
-    try { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(a)); } catch (_) { /* storage full or blocked */ }
+  // ── Today's jobs, made from the planner's items (api.js) ──
+  // Items with a clock time are fixed; the rest are packed into free time, P1 first.
+  let state = { planDay: '', scheduled: [], prioritized: [] };
+  const weight = (i) => (i.tags.includes('P1') ? 0 : i.tags.includes('P2') ? 1 : 2);
+  function fromItems() {
+    const day = P.state.day, items = P.state.items.filter((i) => i.today);
+    state = {
+      planDay: day,
+      scheduled: items.filter((i) => i.time).map((i) => ({
+        id: i.id, title: i.text, start: i.time, end: minToHHMM(Math.min(timeToMin(i.time) + i.mins, 1439)), done: i.done })),
+      prioritized: items.filter((i) => !i.time).sort((a, b) => weight(a) - weight(b) || a.rank - b.rank).map((i) => ({
+        id: i.id, title: i.text, mins: i.mins, atMin: i.at_date === day ? i.at_min : null, done: i.done })),
+    };
   }
-  function ensureDay() {
-    const dk = planDayKey();
-    const s = loadRaw();
-    let reset = false;
-    if (!s || s.planDay !== dk) { archiveDay(s); state = blank(dk); state.updatedAt = 0; write(); reset = true; }
-    else state = s;
-    return reset;
-  }
+  const setDone = (job) => P.put(job.id, { done: job.done });
+  const moveJob = (job, kind) => P.put(job.id, kind === 'prio'
+    ? { at_min: job.atMin, at_date: state.planDay } : { time: job.start });
   const findJob = (id) =>
     state.scheduled.find((j) => j.id === id) || state.prioritized.find((j) => j.id === id);
 
@@ -299,10 +287,10 @@ window.S = (() => {
   }
 
   return {
-    KEY, DAY_START_MIN, DAY_END_MIN, STEP_MIN, SLOT_COUNT, QUOTES,
+    DAY_START_MIN, DAY_END_MIN, STEP_MIN, SLOT_COUNT, QUOTES,
     uid, pad, round15, snapToGrid, clamp,
     kstParts, planDayKey, msUntilReset, timeToMin, minToHHMM,
-    save, ensureDay, findJob, buildTimebox, layoutBlocks, loadArchive,
+    fromItems, setDone, moveJob, findJob, buildTimebox, layoutBlocks,
     get state() { return state; },
   };
 })();
