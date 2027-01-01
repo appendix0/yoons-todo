@@ -5,7 +5,7 @@
    be ruthless about saying no. From Musk (as reported by Isaacson): urgency, and delete
    before you optimize. So: ≤3 month goals, a "not this month" list, plans tagged to goals,
    and a tally of how many days each goal gets.
-   Storage: plans in one list (they can cross months); goals and "not" list per month. */
+   Storage: the VM (api.js): one row per plan (they can cross months), one per month for goals and the "not" list. */
 (() => {
   'use strict';
 
@@ -15,7 +15,6 @@
   const WD = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
                   'August', 'September', 'October', 'November', 'December'];
-  const PLANS_KEY = 'yoons-todo:plans';
   const $ = (id) => document.getElementById(id);
 
   // ── dates as 'YYYY-MM-DD' (UTC arithmetic, no time zone drift) ──
@@ -30,15 +29,32 @@
   let month;                                // {goals, notList} of the shown month
   let plans = [];
 
-  const monthKey = () => `yoons-todo:month:${year}-${S.pad(mon + 1)}`;
-  const read = (k, dflt) => { try { return JSON.parse(localStorage.getItem(k)) || dflt; } catch (_) { return dflt; } };
-  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* storage blocked */ } };
-  const saveMonth = () => { month.updatedAt = Date.now(); write(monthKey(), month); };
-  const savePlans = () => write(PLANS_KEY, plans);
-  const loadMonth = () => {
-    month = read(monthKey(), { goals: [], notList: '' });
-    month.goals = month.goals || [];
+  const monthKey = () => `${year}-${S.pad(mon + 1)}`;
+  const saveMonth = () => later(`month:${monthKey()}`, 'month', monthKey(), { goals: month.goals, notList: month.notList });
+  // Send only the plans that differ from what the VM has.
+  let sent = new Map();
+  const savePlans = () => {
+    const live = new Set(plans.map((p) => p.id));
+    plans.forEach((p) => {
+      const j = JSON.stringify(p);
+      if (sent.get(p.id) !== j && p.text.trim()) { sent.set(p.id, j); later(`plan:${p.id}`, 'plan', p.id, { ...p }); }
+    });
+    [...sent.keys()].filter((id) => !live.has(id)).forEach((id) => {
+      sent.delete(id); clearTimeout(waiting.get(`plan:${id}`)?.t); waiting.delete(`plan:${id}`); P.del(id, 'plan');
+    });
   };
+  const waiting = new Map();          // typing is sent after a short pause, or when the page is left
+  function later(key, kind, id, patch) {
+    clearTimeout(waiting.get(key)?.t);
+    const go = () => { waiting.delete(key); return P.put(id, patch, kind); };
+    waiting.set(key, { go, t: setTimeout(go, 500) });
+  }
+  window.addEventListener('pagehide', () => [...waiting.values()].forEach((w) => { clearTimeout(w.t); w.go(); }));
+  const loadMonth = () => {
+    const m = P.state.months[monthKey()] || {};
+    month = { goals: structuredClone(m.goals || []), notList: m.notList || '' };
+  };
+  const loadPlans = () => { plans = structuredClone(P.state.plans); sent = new Map(plans.map((p) => [p.id, JSON.stringify(p)])); };
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -285,9 +301,11 @@
 
   function show(y, mo) { year = y; mon = mo; loadMonth(); renderAll(); }
 
-  plans = read(PLANS_KEY, []);
   $('notList').addEventListener('input', (e) => { month.notList = e.target.value; saveMonth(); });
   $('prevMonth').addEventListener('click', () => (mon === 0 ? show(year - 1, 11) : show(year, mon - 1)));
   $('nextMonth').addEventListener('click', () => (mon === 11 ? show(year + 1, 0) : show(year, mon + 1)));
-  show(year, mon);
+  P.start(() => {       // a change from elsewhere (Eva, the other device) waits until nothing is being edited here
+    if (editing || waiting.size || document.activeElement?.matches('input, textarea')) return;
+    loadPlans(); show(year, mon);
+  });
 })();

@@ -1,0 +1,7 @@
+/* The one message line (api.js), used on every page. */
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 60;
+  display: flex; gap: 14px; align-items: center; max-width: min(92vw, 560px); padding: 10px 16px; border-radius: 10px;
+  background: #f1f1ef; color: #191919; font-size: 15px; box-shadow: 0 6px 24px rgb(0 0 0 / .45);
+}
+.toast button { border: 0; background: none; color: #0b6bcb; font-weight: 700; padding: 6px; min-height: 36px; white-space: nowrap; }

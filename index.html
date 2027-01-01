@@ -6,58 +6,50 @@
   <meta name="color-scheme" content="dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Yoon's TO-DO</title>
+  <title>Yoon's To-Do</title>
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/home.css" />
+  <link rel="stylesheet" href="css/toast.css" />
 </head>
-<body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">Yoon's <span>TO&#8209;DO</span></div>
-      <div class="navs"><a class="navlink" href="month.html">Month</a>
-      <a class="navlink" href="plan.html">Plan &#8594;</a></div>
-    </header>
-
-    <main class="dash">
-      <section id="clockCard" class="card clockcard" hidden>
-        <div id="clockDate" class="clock__date">&mdash;</div>
-        <div id="clockTime" class="clock__time">00:00</div>
-        <div id="clockSub" class="clock__sub"></div>
+<body class="sb">
+  <div class="layout">
+    <aside class="side">
+      <h2 class="h">Menu</h2>
+      <nav class="callout menu" aria-label="Menu">
+        <a href="./" aria-current="page">Home</a>
+        <a href="sort.html">Sort</a>
+        <a href="today.html">Time box</a>
+        <a href="month.html">Month</a>
+        <a href="archive.html">Archive</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <section aria-labelledby="hToday">
+        <h2 class="h" id="hToday">Today <small id="date"></small><span class="grow"></span><small id="todayCount"></small></h2>
+        <div class="callout" id="today"></div>
       </section>
-
-      <button id="quoteCard" class="card quotecard" type="button" hidden aria-label="New quote">
-        <div class="quote__mark" aria-hidden="true">&ldquo;</div>
-        <div id="quoteText" class="quote__text"></div>
-        <div id="quoteAttr" class="quote__attr"></div>
-      </button>
-
-      <section id="timeboxCard" class="card timebox" hidden>
-        <div class="card__head">
-          <h2 class="card__title">Time box</h2>
-          <span class="card__hint">06:30&ndash;24:00 &middot; drag to reschedule</span>
+      <section aria-labelledby="hDump">
+        <h2 class="h" id="hDump">Dump <small id="dumpCount"></small><span class="grow"></span><a id="sortBtn" class="btn btn--sm btn--primary" href="sort.html" hidden>Sort</a></h2>
+        <div class="callout">
+          <div class="dumpbox">
+            <textarea id="dumpText" rows="3" aria-label="Dump" placeholder="Everything in your head, one thought per line"></textarea>
+            <button id="dumpBtn" class="btn btn--primary" type="button">Dump it</button>
+          </div>
+          <div id="dump" class="scrolllist"></div>
         </div>
-        <div class="scroll"><div id="cal" class="cal"></div></div>
       </section>
-
-      <section id="todoCard" class="card todo" hidden>
-        <div class="card__head"><h2 class="card__title">To&#8209;do</h2></div>
-        <div class="progress">
-          <div class="progress__bar"><div id="progressFill" class="progress__fill"></div></div>
-          <span id="progressText" class="progress__text">0 / 0 done</span>
+      <section aria-labelledby="hPlan">
+        <h2 class="h" id="hPlan">Plan</h2>
+        <div class="callout">
+          <div id="tabs" class="tabs"></div>
+          <div id="plan"></div>
         </div>
-        <div class="scroll"><div id="todoList"></div></div>
       </section>
-
-      <div id="dashEmpty" class="dash-empty">
-        <h2>No plan yet</h2>
-        <p>Head to <b>Plan</b> to brain&#8209;dump today, rank it, and add fixed&#8209;time jobs.</p>
-        <a class="btn btn--primary" href="plan.html">Start planning &#8594;</a>
-      </div>
     </main>
   </div>
-
-  <script src="js/store.js?v=5"></script>
-  <script src="js/sync.js?v=4" defer></script>
-  <script src="js/dash.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/sheet.js"></script>
+  <script src="js/home.js"></script>
 </body>
 </html>

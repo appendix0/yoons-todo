@@ -1,0 +1,12 @@
+[Unit]
+Description=Yoon's To-Do planner (loopback; reached through tailscale serve)
+
+[Service]
+ExecStart=/usr/bin/python3 -B %h/.local/share/yoons-todo/app/server.py
+Restart=always
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Yoon's TO-DO</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/toast.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">Yoon's <span>TO&#8209;DO</span></div>
+      <div class="navs"><a class="navlink" href="month.html">Month</a>
+      <a class="navlink" href="./">Home</a></div>
+    </header>
+
+    <main class="dash">
+      <section id="clockCard" class="card clockcard" hidden>
+        <div id="clockDate" class="clock__date">&mdash;</div>
+        <div id="clockTime" class="clock__time">00:00</div>
+        <div id="clockSub" class="clock__sub"></div>
+      </section>
+
+      <button id="quoteCard" class="card quotecard" type="button" hidden aria-label="New quote">
+        <div class="quote__mark" aria-hidden="true">&ldquo;</div>
+        <div id="quoteText" class="quote__text"></div>
+        <div id="quoteAttr" class="quote__attr"></div>
+      </button>
+
+      <section id="timeboxCard" class="card timebox" hidden>
+        <div class="card__head">
+          <h2 class="card__title">Time box</h2>
+          <span class="card__hint">06:30&ndash;24:00 &middot; drag to reschedule</span>
+        </div>
+        <div class="scroll"><div id="cal" class="cal"></div></div>
+      </section>
+
+      <section id="todoCard" class="card todo" hidden>
+        <div class="card__head"><h2 class="card__title">To&#8209;do</h2></div>
+        <div class="progress">
+          <div class="progress__bar"><div id="progressFill" class="progress__fill"></div></div>
+          <span id="progressText" class="progress__text">0 / 0 done</span>
+        </div>
+        <div class="scroll"><div id="todoList"></div></div>
+      </section>
+
+      <div id="dashEmpty" class="dash-empty">
+        <h2>Nothing for today yet</h2>
+        <p>Give a task today's date on <b>Home</b> and it lands in the time box.</p>
+        <a class="btn btn--primary" href="./">Go to Home</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/dash.js"></script>
+</body>
+</html>
