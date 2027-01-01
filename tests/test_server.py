@@ -53,6 +53,12 @@ class Api(unittest.TestCase):
         self.assertEqual([x for x in got if x in many], many)
         self.assertEqual(self.call("POST", "/api/dump", {"text": " \n"})[0], 400)
 
+    def test_eva_writes_down_roys_words(self):
+        s.CONFIG.write_text(json.dumps({"devices": {}, "accounts": {ME: "eva"}}))
+        self.assertEqual(self.call("POST", "/api/dump", {"text": "x", "by": "roy"})[1]["items"][0]["by"], "roy")
+        self.assertEqual(self.put("y", text="y")[1]["by"], "eva")
+        self.assertEqual(self.call("GET", "/api/changes?skip=eva")[1]["changes"], [])
+
     def test_sorting_empties_the_dump(self):
         rid = self.call("POST", "/api/dump", {"text": "x"})[1]["items"][0]["id"]
         for patch, still in (({"type": "scheduled"}, True), ({"date": "2099-01-01"}, False), ({"type": "next", "date": ""}, True),

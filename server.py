@@ -121,8 +121,8 @@ def on_today(it, day):
     return not in_dump(it) and bool((it["date"] and it["date"] <= day) or (it["due"] and it["due"] <= day))
 
 
-def put_item(con, who, rid, patch, nth=0):
-    """nth keeps the order of things added in the same moment."""
+def put_item(con, who, rid, patch, nth=0, by=None):
+    """nth keeps the order of things added in the same moment; by is whose thought it is, if not the caller's."""
     check_item(patch)
     old = get(con, "item", rid)
     if old is None:
@@ -130,7 +130,7 @@ def put_item(con, who, rid, patch, nth=0):
             raise Bad(f"no item {rid}")
         old = {"id": rid, "text": "", "note": "", "type": "", "tags": [], "date": "", "time": "", "due": "", "mins": 30,
                "who": "", "book": "", "rank": now_ms() + nth, "done": False, "at_min": None, "at_date": "",
-               "created": now_ms() + nth, "by": who}
+               "created": now_ms() + nth, "by": by or who}
     new = {**old, **patch}
     if new["done"] and not old["done"]:
         new.update(done_at=now_ms(), done_day=today())
@@ -140,13 +140,13 @@ def put_item(con, who, rid, patch, nth=0):
     return new
 
 
-def dump(con, who, text):
+def dump(con, who, text, by=None):
     """One thought per line; list markers are dropped."""
     lines = [re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", x).strip() for x in str(text).splitlines()]
     lines = [x for x in lines if x]
     if not lines:
         raise Bad("nothing to dump")
-    return [put_item(con, who, str(uuid.uuid4()), {"text": x[:2000]}, n) for n, x in enumerate(lines)]
+    return [put_item(con, who, str(uuid.uuid4()), {"text": x[:2000]}, n, by) for n, x in enumerate(lines)]
 
 
 def state(con):
@@ -376,7 +376,7 @@ class Handler(BaseHTTPRequestHandler):
             return {"deleted": rid, "undo": rev(con)}
 
         def add(con):
-            made = dump(con, who, d.get("text") or "")
+            made = dump(con, who, d.get("text") or "", "roy" if d.get("by") == "roy" else None)   # Eva wrote down his words
             return {"added": len(made), "items": made, "in_dump": sum(map(in_dump, rows(con, "item")))}
 
         fn = {"/api/put": put, "/api/delete": delete, "/api/dump": add,
